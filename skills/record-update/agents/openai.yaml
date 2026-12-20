@@ -1,0 +1,4 @@
+interface:
+  display_name: "Record Update"
+  short_description: "录制产品实操，生成有字幕和无字幕视频、可编辑字幕和更新文案"
+  default_prompt: "用 $record-update 录下这个版本的实际操作，并生成一份本地审阅稿。"

@@ -1,0 +1,14 @@
+[Unit]
+Description=Scan local Git release tags for Report Bot
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/.local/share/report-bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/report-bot/project.env
+UnsetEnvironment=REPORT_STATE REPORT_PUBLIC LARKSUITE_CLI_CONFIG_DIR CODEX_HOME OPENAI_API_KEY
+ExecStart=/usr/bin/env python3 -u reporter.py scan
+TimeoutStartSec=5min
+UMask=0077
+NoNewPrivileges=yes
+InaccessiblePaths=-%h/.config/report-bot/lark -%h/.local/state/report-bot/ivan -%h/.codex

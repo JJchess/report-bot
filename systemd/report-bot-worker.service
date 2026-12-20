@@ -1,0 +1,18 @@
+[Unit]
+Description=Report Bot recording worker and private Q&A
+
+[Service]
+WorkingDirectory=%h/.local/share/report-bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+EnvironmentFile=%h/.config/report-bot/project.env
+EnvironmentFile=-%h/.config/report-bot/worker.env
+UnsetEnvironment=REPORT_STATE REPORT_PUBLIC LARKSUITE_CLI_CONFIG_DIR
+ExecStart=/usr/bin/env python3 -u resident.py
+Restart=on-failure
+RestartSec=15s
+UMask=0077
+NoNewPrivileges=yes
+InaccessiblePaths=-%h/.config/report-bot/lark -%h/.local/state/report-bot/ivan
+
+[Install]
+WantedBy=default.target

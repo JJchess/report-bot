@@ -1,0 +1,8 @@
+{
+  "name": "record-update",
+  "private": true,
+  "license": "Apache-2.0",
+  "engines": { "node": ">=20" },
+  "scripts": { "demo": "node examples/record.mjs" },
+  "dependencies": { "playwright": "1.64.1" }
+}

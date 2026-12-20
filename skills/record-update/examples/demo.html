@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<title>海岸观察的稿件</title>
+<style>
+  * { box-sizing: border-box; overscroll-behavior: none }
+  body { margin: 0; background: #f2f3f6; color: #18284a; font: 18px system-ui, sans-serif }
+  main { width: min(900px, 94vw); margin: 86px auto }
+  header, li { display: flex; align-items: center; justify-content: space-between; gap: 16px }
+  p { color: #586682; font-size: 15px; margin: 0 }
+  h1 { margin: 6px 0; font-size: 36px }
+  nav { display: flex; gap: 3px; padding: 4px; border: 1px solid #d4dae6; border-radius: 12px }
+  button { background: transparent; color: inherit; font: inherit; border: none; padding: 8px 23px; border-radius: 8px; cursor: pointer }
+  button:hover { background: #e1e6f2 }
+  button[aria-pressed=true] { background: #263e77; color: white }
+  ul { background: white; padding: 0 34px; border-radius: 16px; box-shadow: 0 5px 30px #25385e09 }
+  li { padding: 28px 0; border-bottom: 1px solid #e4e7f1; color: #526692 }
+  li:last-child { border: none }
+  strong { color: #18284a; margin-right: auto; font-size: 21px; font-weight: 500 }
+  span { font-size: 16px; color: #526692; background: #e8edfa; padding: 4px 14px; border-radius: 6px }
+  .done span { color: #287054; background: #e5f4ee }
+  .pending .done { display: none }
+</style>
+<main>
+  <header>
+    <div><p>海岸观察 / 演示项目</p><h1>稿件</h1></div>
+    <nav aria-label="稿件筛选">
+      <button aria-pressed="true">全部</button>
+      <button aria-pressed="false">待审</button>
+    </nav>
+  </header>
+  <ul>
+    <li>01<strong>雨后潮间带</strong><span>待审</span></li>
+    <li class="done">02<strong>珊瑚的季节</strong><span>已审</span></li>
+    <li>03<strong>海鸟迁徙图鉴</strong><span>待审</span></li>
+    <li class="done">04<strong>海草床的四季</strong><span>已审</span></li>
+  </ul>
+</main>
+<script>
+  const filters = document.querySelectorAll('button');
+  for (const filter of filters) {
+    filter.addEventListener('click', () => {
+      for (const other of filters) other.setAttribute('aria-pressed', other === filter);
+      document.querySelector('ul').classList.toggle('pending', filter === filters[1]);
+    });
+  }
+</script>
+</html>

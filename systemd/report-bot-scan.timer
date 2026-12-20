@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for local releases every five minutes
+
+[Timer]
+OnStartupSec=30s
+OnUnitInactiveSec=5min
+AccuracySec=10s
+
+[Install]
+WantedBy=timers.target

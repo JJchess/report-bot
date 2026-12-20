@@ -1,0 +1,19 @@
+[Unit]
+Description=Report Bot private Feishu reviews and approved delivery
+ConditionPathExists=%h/.local/state/report-bot/ivan/binding.json
+
+[Service]
+WorkingDirectory=%h/.local/share/report-bot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+Environment=LARKSUITE_CLI_CONFIG_DIR=%h/.config/report-bot/lark
+UnsetEnvironment=REPORT_STATE REPORT_PUBLIC REPORT_REPO REPORT_REF REPORT_PREVIEW_CMD OPENAI_API_KEY CODEX_HOME
+ExecCondition=/usr/bin/env python3 -c 'import json, pathlib, sys; sys.exit(json.loads((pathlib.Path.home()/".local/state/report-bot/ivan/binding.json").read_text()).get("enabled") is not True)'
+ExecStart=/usr/bin/env python3 -u ivan.py
+Restart=on-failure
+RestartSec=15s
+UMask=0077
+NoNewPrivileges=yes
+InaccessiblePaths=-%h/.codex -%h/.ssh
+
+[Install]
+WantedBy=default.target
