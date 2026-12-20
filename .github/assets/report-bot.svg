@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 288 60" width="288" height="60" role="img" aria-labelledby="title">
+  <title id="title">Report Bot</title>
+  <style>
+    .mark { fill: #096854 }
+    .play { stroke: #fff }
+    text { fill: #202427 }
+    @media (prefers-color-scheme: dark) {
+      .mark { fill: #89dbc9 }
+      .play { stroke: #181c1e }
+      text { fill: #edeff1 }
+    }
+  </style>
+  <g transform="translate(2 4) scale(2)">
+    <rect class="mark" width="26" height="26" rx="7"/>
+    <path class="play" d="M7 6.5v13M11 6.5l10 6.5-10 6.5z" fill="none" stroke-width="2" stroke-linejoin="round"/>
+  </g>
+  <text x="69" y="46" font-family="system-ui, sans-serif" font-size="44" font-weight="700" letter-spacing="-1.5" textLength="216" lengthAdjust="spacingAndGlyphs">Report Bot</text>
+</svg>

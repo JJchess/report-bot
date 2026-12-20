@@ -13,6 +13,7 @@ binding.json
 *.key
 *.mp4
 *.zip
+!/.github/assets/sample.zip
 *.srt
 .DS_Store
 /state/
