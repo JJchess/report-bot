@@ -13,6 +13,7 @@ from ivan import (
     PUBLIC,
     ROOT,
     STATE,
+    bot_open_id,
     call,
     current,
     jobs,
@@ -24,6 +25,7 @@ from ivan import (
     save,
     unchanged,
 )
+from ivan_batch import binding, snapshot, valid
 from review import split_heading
 
 
@@ -157,8 +159,21 @@ def prepare(job, clip):
     print('Private review delivered', job['version'], flush=True)
 
 
-def deliver(p):
+def delivery_hold():
+    if (ROOT / 'hold').exists() or CFG.get('allow_publish') is not True:
+        return '当前暂停群发。'
+    try:
+        if CFG.get('bot_open_id') and bot_open_id() == CFG['bot_open_id']:
+            return ''
+    except (RuntimeError, sp.TimeoutExpired, OSError, ValueError, KeyError, AttributeError):
+        pass
+    return '无法核对已绑定的飞书机器人，群发已暂停。'
+
+
+def deliver(p, batch=None):
     entry = read(p)
+    if entry.get('batch') != batch:
+        return
     if entry['status'] == 'sending':
         if (
             entry.get('private') != p.stem
@@ -168,8 +183,12 @@ def deliver(p):
             raise ValueError('Invalid approval')
         # An uncertain send must be reconciled, never blindly repeated after a restart.
         if not entry.get('attempt'):
-            if (ROOT / 'hold').exists() or CFG.get('allow_publish') is not True:
-                return
+            hold = delivery_hold()
+            if hold:
+                if not batch and not entry.get('hold_notified'):
+                    reply(entry['approval'], hold, 'delivery-hold')
+                    save(p, dict(entry, hold_notified=True))
+                return hold
             group = call('im', 'chats', 'get', '--chat-id', CFG['group'])
             job = next((j for j in jobs() if j['sha'] == entry['sha']), None)
             if (
@@ -192,6 +211,8 @@ def deliver(p):
         else:
             entry.update(status='uncertain')
         save(p, entry)
+    if batch:
+        return
     if entry['status'] in ('sent', 'uncertain', 'blocked') and not entry.get('notified'):
         note = {
             'sent': '已发到「' + entry['group_name'] + '」。',
@@ -207,6 +228,83 @@ def deliver(p):
             reply(p.stem, '改稿遇到问题，保留了原稿，没有发群。', 'blocked')
             entry['status'] = 'blocked-revision'
             save(p, entry)
+
+
+def deliver_batch(path):
+    """Validate the entire selection first, then reuse the per-draft send marker and receipt."""
+    batch = read(path)
+    if batch.get('notified'):
+        return
+    mid, rows, created = batch['request'], batch['rows'], batch['created']
+    if (not MID.fullmatch(mid) or path.name != 'batch-' + mid or not rows
+            or len({(r['sha'], r['version']) for r in rows}) != 1
+            or len({r['private'] for r in rows}) != len(rows)
+            or not all(MID.fullmatch(r['private']) for r in rows)):
+        raise ValueError('Invalid batch')
+    if batch.get('done'):
+        return _notify_batch(path, batch)
+    paths = [ROOT / (r['private'] + '.json') for r in rows]
+    reason = batch.get('reason', '')
+    if (CFG.get('allow_batch') is not True or CFG.get('allow_publish') is not True
+            or batch['binding'] != binding() or created < max(CFG['batch_since'], CFG['publish_since'])):
+        reason = '群发设置已变动。'
+    for row, p in zip(rows, paths):
+        if reason:
+            break
+        entry = read(p, {})
+        if entry.get('batch') == mid:
+            if (entry['approval'] != mid or entry['approved_at'] != created
+                    or entry['approved_copy'] != row['latest'] or snapshot(entry) != row):
+                reason = '稿件与审批记录不一致。'
+        elif not valid(row, created):
+            reason = '稿件已变动或已处理。'
+    version = rows[0]['version']
+    for index, (row, p) in enumerate(zip(rows, paths)):
+        if reason:
+            break
+        entry = read(p)
+        if entry['status'] == 'pending':
+            entry.update(status='sending', approval=mid, approved_at=created, batch=mid,
+                         approved_copy=row['latest'], group=CFG['group'], group_name=CFG['group_name'])
+            save(p, entry)
+        hold = deliver(p, mid)
+        if hold:
+            if not batch.get('waiting'):
+                reply(mid, f"v{version} 已发 {index}/{len(rows)} 条。" + hold, 'batch-hold')
+                save(path, dict(batch, waiting=True))
+            return
+        status = read(p)['status']
+        if status != 'sent':
+            reason = (f'第 {index+1} 条发送结果待核对，请勿重发。' if status == 'uncertain'
+                      else '群信息或稿件发生变化。')
+    if reason:
+        # Persist the stop before releasing drafts, even if the final DM needs a retry.
+        batch['reason'] = reason
+        save(path, batch)
+        sent = 0
+        for p in paths:
+            e = read(p, {})
+            if e.get('batch') != mid:
+                continue
+            sent += e['status'] == 'sent'
+            if e['status'] in ('sending', 'blocked'):
+                if e.get('attempt'):
+                    save(p, dict(e, status='uncertain'))
+                else:
+                    for field in ('batch', 'approval', 'approved_at', 'approved_copy', 'group', 'group_name'):
+                        e.pop(field, None)
+                    save(p, dict(e, status='pending'))
+        note = f"v{version} 已发 {sent}/{len(rows)} 条，其余已暂停。" + reason
+    else:
+        note = f"v{version} 的 {len(rows)} 条更新已发到「{CFG['group_name']}」。"
+    batch.update(done=True, result=note)
+    save(path, batch)
+    _notify_batch(path, batch)
+
+
+def _notify_batch(path, batch):
+    reply(batch['request'], batch['result'], 'batch-result')
+    save(path, dict(batch, notified=True))
 
 
 def reviews():
@@ -288,6 +386,12 @@ def outbox():
                     reply(path.stem, read(path)['text'][:3500], 'answer')
                     path.unlink()
                     (ROOT / ('question-' + path.stem)).unlink(missing_ok=True)
+            for path in sorted(ROOT.glob('batch-om_*'), key=lambda p: p.stat().st_mtime_ns):
+                try:
+                    deliver_batch(path)
+                except Exception as error:
+                    # A missing reply target must not stall independent approvals.
+                    print('Batch retry', type(error).__name__, flush=True)
             for path in sorted(ROOT.glob('om_*.json'), key=lambda p: read(p).get('approved_at', 0)):
                 deliver(path)
         except Exception as error:

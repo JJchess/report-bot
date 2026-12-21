@@ -78,8 +78,11 @@ The audit relies on a trusted queue. Protect it separately from the review files
 [Feishu integration](docs/feishu.md) is off by default. Check your local archives first. **Enabling it also uploads existing completed recordings and sends them to the designated reviewer by direct message.**
 
 1. Reply to a draft with feedback. The worker prepares a revision and keeps the earlier draft.
-2. Group delivery requires a separate setting and a designated internal group. In the bound private chat, the reviewer must reply directly to the latest draft with only `approve`. This authorizes that item alone. Acknowledgments, replies from others, and model output cannot authorize delivery.
-3. Run `python3 ivan.py audit 1.0.0` locally to check the draft digest, approval status, and delivery receipt. A receipt confirms only that Feishu accepted the message.
+2. Enable `allow_publish` and designate one internal group. In the bound private chat, reply directly to the latest draft with just `approve` to authorize that item alone.
+3. To enable [batch approval](docs/feishu.md#批量审批), also set `allow_batch` to `true` and restart the service. Only new commands count. Send `approve all` right after receiving a complete batch for one version. If the scope is unclear, the bot sends a private checklist or asks for the version. Reply directly to the latest checklist with `approve` to send only the listed drafts.
+4. Run `python3 ivan.py audit 1.0.0` locally to check the draft digest, approval status, and delivery receipt. A receipt confirms only that Feishu accepted the message.
+
+The bot checks its pinned Open ID before posting to the group. Changing its display name has no effect. Acknowledgments, replies from others, and model output cannot authorize delivery.
 
 <details>
 <summary>Git history and storage</summary>

@@ -10,7 +10,7 @@ import ivan as i
 import ivan_delivery as delivery
 
 
-class TestIvan(unittest.TestCase):
+class IvanCase(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
@@ -20,6 +20,7 @@ class TestIvan(unittest.TestCase):
         self.config = dict(
             enabled=True,
             allow_publish=True,
+            bot_open_id='ou_bot',
             app='cli_example',
             owner='ou_owner',
             chat='oc_private',
@@ -55,7 +56,7 @@ class TestIvan(unittest.TestCase):
             create_time_ms=int(time.time() * 1000) + 1000,
         )
         self.draft = self.root / 'om_review.json'
-        self.bot = self.enterContext(patch.object(i, 'call', return_value={'reaction_id': 'test'}))
+        self.bot = self.enterContext(patch.object(i, 'call', return_value={'reaction_id': 'test', 'open_id': 'ou_bot'}))
         self.history = self.enterContext(patch.object(i, 'prior_text', return_value=[]))
         self.send = self.enterContext(
             patch.object(delivery, 'post', return_value={'message_id': 'om_review'})
@@ -67,6 +68,8 @@ class TestIvan(unittest.TestCase):
         self.notify = self.enterContext(patch.object(delivery, 'reply'))
         self.requests = self.enterContext(patch.object(i, 'replies', return_value=[self.msg]))
 
+
+class TestIvan(IvanCase):
     @patch.object(i.sp, 'check_output', return_value='{"appId":"cli_example"}')
     @patch('inbox._page')
     def test_no_output_without_binding_and_valid_owner(self, page, who):
@@ -93,6 +96,46 @@ class TestIvan(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             i.configure(dict(self.config, owner='ou_other'))
         self.send.assert_not_called()
+
+    @patch.object(i.sp, 'check_output', return_value='{"appId":"cli_example"}')
+    @patch.object(i, 'verify_dm')
+    def test_bot_identity_and_batch_activation_survive_restart(self, verify, who):
+        self.addCleanup(i.CLI.__setitem__, slice(None), i.CLI.copy())
+        config = dict(self.config, allow_batch=True)
+        with self.assertRaises(ValueError):
+            i.configure(dict(config, allow_publish=False))
+        self.bot.return_value = {}
+        with self.assertRaises(RuntimeError):
+            i.configure(config)
+        self.assertFalse((self.root / 'identity.json').exists())
+        self.bot.return_value = dict(open_id='ou_original', app_name='Example')
+        with patch.object(i.time, 'time', return_value=2) as clock:
+            i.configure(config)
+            self.assertEqual(i.CFG['batch_since'], 2000)
+            self.bot.return_value = dict(open_id='ou_original', app_name='Renamed')
+            clock.return_value = 3
+            i.configure(config)
+            self.assertEqual(i.CFG['batch_since'], 2000)
+            self.assertFalse(delivery.delivery_hold())
+            self.bot.return_value = dict(open_id='ou_other', app_name='Example')
+            i.configure(config)
+            self.assertEqual(i.CFG['bot_open_id'], 'ou_original')
+            self.assertTrue(delivery.delivery_hold())
+            i.configure(self.config)
+            self.assertIsNone(i.CFG['batch_since'])
+            i.configure(config)
+            self.assertEqual(i.CFG['batch_since'], 3000)
+        self.send.assert_not_called()
+
+    def test_single_approval_waits_for_correct_bot(self):
+        delivery.prepare(self.job, self.clip)
+        i.handle(self.msg)
+        self.bot.return_value = dict(open_id='ou_different')
+        delivery.deliver(self.draft)
+        delivery.deliver(self.draft)
+        self.assertNotIn('attempt', i.read(self.draft))
+        self.notify.assert_called_once()
+        self.send.assert_called_once()
 
     def test_private_mode_never_publishes(self):
         with patch.dict(i.CFG, allow_publish=False):

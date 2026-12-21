@@ -1,4 +1,4 @@
-"""Feishu transport. Only the owner's direct response to a current review may publish."""
+"""Feishu transport. Only explicit approvals from the bound reviewer may publish."""
 
 import fcntl
 import hashlib
@@ -55,6 +55,13 @@ def call(*args, cwd=None, timeout=15):
 
 def key(s):
     return 'ivan-' + hashlib.sha256(s.encode()).hexdigest()[:40]
+
+
+def bot_open_id():
+    value = call('api', 'GET', '/open-apis/bot/v3/info').get('open_id')
+    if not isinstance(value, str) or not re.fullmatch(r'ou_[A-Za-z0-9_-]+', value):
+        raise RuntimeError('Missing bot identity')
+    return value
 
 
 def write_im(args, nonce, target, reply_to=None):
@@ -314,6 +321,8 @@ def question(m):
 
 
 def handle(m):
+    from ivan_batch import plan, reserved
+
     mid, parent, text = m['message_id'], m['parent_id'], m['text'].strip()
     # Acknowledging a draft never starts a revision or grants permission to publish.
     if ACK.fullmatch(text):
@@ -328,6 +337,9 @@ def handle(m):
         return '审阅记录与原稿不符。未发群。'
     if not text:
         return '收到了。图片和语音暂时无法处理，请用文字告诉我要改哪里。'
+    selection = plan(m)
+    if selection is not None:
+        return selection
     if wants_review(text) or (
         VERSION.fullmatch(text) and history(m['create_time_ms'])[-1:] == [('bot', ASK_VERSION)]
     ):
@@ -340,7 +352,8 @@ def handle(m):
             return '在。'
         if text in ('进度', '状态', 'status', '待审'):
             pending = [v['title'] for p in ROOT.glob('om_*.json') if (v := read(p))['status'] == 'pending']
-            return '待审稿有 ' + str(len(pending)) + ' 条。' + '\n'.join([''] + pending[:12])
+            hint = '\n回复「批量审阅」查看最近一批。' if CFG.get('allow_batch') is True else ''
+            return '待审稿有 ' + str(len(pending)) + ' 条。' + '\n'.join([''] + pending[:12]) + hint
     if not entry or (not approve and not wants_revision(text)):
         if len(text) > 4000:
             return '收到了。这条超过了 4000 字，请分开发给我。'
@@ -349,7 +362,7 @@ def handle(m):
         return {'reaction': 'OnIt', 'question': True}
     if entry['status'] == 'sent':
         return '这条已经发过了，没有重复发布。'
-    if entry['status'] == 'sending':
+    if entry['status'] == 'sending' or original in reserved() or read(draft) != entry:
         return '发送结果还在核对，暂不重复发布。'
     if read(ROOT / ('latest-' + original), original) != parent:
         return '请引用我最近发给你的那一份审阅稿。'
@@ -385,6 +398,17 @@ def handle(m):
 def acknowledge(mid, response):
     if isinstance(response, str):
         return reply(mid, response, 'ack')
+    if 'note' in response:
+        sent = reply(mid, response['note'], 'ack')
+        if 'choices' in response:
+            save(ROOT / ('choices-' + sent['message_id']), response['choices'])
+            save(ROOT / 'latest-choices', sent['message_id'])
+        else:
+            # Nothing enters the outbox until the private acknowledgement succeeds.
+            path = ROOT / ('batch-' + mid)
+            if not path.exists():
+                save(path, response['batch'])
+        return sent
     try:
         call(
             'im',
@@ -403,6 +427,8 @@ def acknowledge(mid, response):
 
 
 def process():
+    from ivan_batch import binding, command_id
+
     cursor = ROOT / 'cursor.json'
     state = read(cursor, dict(since=CFG['start'], seen={}))
     before = int(time.time() * 1000)
@@ -422,6 +448,11 @@ def process():
         if not ack.exists():
             save(ack, handle(m))
         response = read(ack)
+        if isinstance(response, dict) and 'note' in response:
+            selection = response.get('batch') or response['choices']
+            if (m.get('updated') or selection['command'] != command_id(m)
+                    or selection['binding'] != binding() or CFG.get('allow_batch') is not True):
+                response = '指令或群发设置已变动，未新增群发任务。请重新确认。'
         acknowledge(mid, response)
         if isinstance(response, dict) and 'review' in response:
             versions = set(VERSION.findall(m['text']))
@@ -496,6 +527,8 @@ def configure(config):
     if not config or config.get('enabled') is not True:
         raise SystemExit('Feishu disabled. See docs/feishu.md to enable private reviews.')
     fields = {'app': 'cli_', 'chat': 'oc_', 'owner': 'ou_'}
+    if config.get('allow_batch') is True and config.get('allow_publish') is not True:
+        raise ValueError('Batch approval requires group delivery')
     if config.get('allow_publish') is True:
         fields['group'] = 'oc_'
         if config.get('chat') == config.get('group') or not (config.get('group_name') or '').strip():
@@ -519,10 +552,21 @@ def configure(config):
         bound = dict(scope, start=int(time.time() * 1000))
     # A message created before a recipient change cannot authorize the new destination.
     target = [config['group'], config['group_name']] if config.get('allow_publish') is True else None
+    now = int(time.time() * 1000)
     if bound.get('target') != target or 'publish_since' not in bound:
-        bound.update(target=target, publish_since=int(time.time() * 1000))
-        save(identity, bound)
-    CFG.update(config, start=bound['start'], publish_since=bound['publish_since'])
+        bound.update(target=target, publish_since=now)
+    if config.get('allow_batch') is True:
+        bound.setdefault('batch_since', now)
+    else:
+        bound.pop('batch_since', None)
+    # Bind the verified app's stable bot ID once. Display names are editable.
+    CFG.clear()
+    CFG['enabled'] = True
+    if target and not bound.get('bot_open_id'):
+        bound['bot_open_id'] = bot_open_id()
+    save(identity, bound)
+    CFG.update(config, start=bound['start'], publish_since=bound['publish_since'],
+               bot_open_id=bound.get('bot_open_id'), batch_since=bound.get('batch_since'))
 
 
 def main():

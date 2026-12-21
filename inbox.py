@@ -97,6 +97,51 @@ def prior_text(chat_id, owner, app_id, start, before):
     return history
 
 
+def preceding_posts(chat_id, app_id, mid, before, *, owner) -> list[tuple[str, int]]:
+    """Return only consecutive bot posts or the last checklist before a verified command."""
+    try:
+        page = _page(dict(
+            container_id_type='chat', container_id=chat_id, page_size=50,
+            sort_type='ByCreateTimeDesc', end_time=str(before // 1000 + 1),
+        ))
+        posts = []
+        seen = set()
+        previous = None
+        checklist = False
+        for row in page['items']:
+            ident = row['message_id']
+            created = int(row['create_time'])
+            if (
+                row['chat_id'] != chat_id or row['chat_type'] != 'p2p'
+                or not re.fullmatch(r'om_[A-Za-z0-9_-]+', ident) or ident in seen
+                or created <= 0 or (previous is not None and created >= previous)
+            ):
+                return []
+            previous = created
+            seen.add(ident)
+            if mid not in seen:
+                continue
+            if checklist:
+                return posts
+            sender = row['sender']
+            if row.get('deleted') or row.get('updated') or row.get('upper_message_id'):
+                return []
+            if ident == mid:
+                if created != before or row['msg_type'] != 'text' or not from_owner(row, chat_id, owner):
+                    return []
+                continue
+            if sender['sender_type'] != 'app' or sender['id'] != app_id:
+                return posts if from_owner(row, chat_id, owner) else []
+            checklist = not posts and row['msg_type'] == 'text'
+            if not checklist and row['msg_type'] != 'post':
+                return posts
+            posts.append((ident, created))
+        # A page ending in posts may hide other drafts from the same delivery.
+        return posts if page['has_more'] is False else []
+    except (OSError, subprocess.TimeoutExpired, RuntimeError, KeyError, ValueError, AttributeError, TypeError):
+        return []
+
+
 def replies(chat_id: str, owner_open_id: str, since_ms: int) -> list[dict]:
     """Return owner messages in creation order, inclusive. Dedupe across polls by message_id."""
     if (

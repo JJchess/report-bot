@@ -1,6 +1,7 @@
 {
   "enabled": false,
   "allow_publish": false,
+  "allow_batch": false,
   "app": "",
   "owner": "",
   "chat": "",

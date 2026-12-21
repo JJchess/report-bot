@@ -24,10 +24,58 @@ msg = dict(
     updated=False,
     body=dict(content=json.dumps(dict(text='approve'))),
 )
+post = dict(
+    msg, message_id='om_draft', create_time='12344', parent_id='', msg_type='post',
+    sender=dict(id='cli_example', sender_type='app'),
+)
 
 
 @patch('inbox.subprocess.run')
 class TestInbox(unittest.TestCase):
+    def preceding(self):
+        return inbox.preceding_posts('oc_dm', 'cli_example', 'om_ok', 12345, owner='ou_owner')
+
+    def test_immediately_preceding_reviews_stop_at_discussion(self, run):
+        first = dict(post, message_id='om_first', create_time='12343')
+        discussion = dict(msg, message_id='om_question', create_time='12342')
+        run.return_value = response(
+            dict(msg, message_id='om_later', create_time='12346'), msg, post, first,
+            discussion, dict(post, message_id='om_old', create_time='12341'), token='more',
+        )
+        self.assertEqual(self.preceding(), [('om_draft', 12344), ('om_first', 12343)])
+        params = json.loads(run.call_args.args[0][-1])
+        self.assertEqual(params['sort_type'], 'ByCreateTimeDesc')
+        self.assertEqual(params['end_time'], '13')
+        self.assertEqual(params['container_id'], 'oc_dm')
+        run.return_value = response(msg, dict(post, msg_type='text'), first)
+        self.assertEqual(self.preceding(), [('om_draft', 12344)])
+
+    def test_ambiguous_or_incomplete_history_does_not_authorize(self, run):
+        earlier = dict(post, message_id='om_first', create_time='12343')
+        for result in [
+            response(post),
+            response(msg, post, token='more'),
+            response(msg, post, dict(earlier, create_time='12344')),
+            response(msg, dict(post, msg_type='text'), dict(earlier, create_time='12344')),
+            response(msg, post, dict(earlier, create_time='12345')),
+            response(msg, post, dict(earlier, message_id='om_draft')),
+            response(msg, post, dict(earlier, chat_id='oc_other')),
+            response(msg, post, dict(earlier, sender=dict(owner, id='ou_other'))),
+            response(dict(msg, create_time='12346'), post),
+            response(dict(msg, sender=dict(owner, id='ou_other')), post),
+            response(dict(msg, updated=True), post),
+            response(msg, dict(post, deleted=True), earlier),
+            response(msg, dict(post, upper_message_id='om_forward'), earlier),
+            response(msg, dict(post, sender=dict(id='cli_other', sender_type='app')), earlier),
+            response(msg, dict(post, msg_type='image'), earlier),
+            response(msg, dict(post, chat_type='group')),
+            response(msg, dict(post, create_time='invalid')),
+            subprocess.TimeoutExpired([], 25),
+        ]:
+            with self.subTest(result=result):
+                run.side_effect = [result]
+                self.assertEqual(self.preceding(), [])
+
     def test_empty_then_direct_reply(self, run):
         run.side_effect = [
             response(),
