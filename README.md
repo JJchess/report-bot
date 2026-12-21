@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="README.en.md">English</a>　<a href="#飞书审阅演示">看样片</a>　<a href="#系统架构">架构图</a>　<a href="#终端安装向导">接入项目</a>　<a href="skills/record-update/SKILL.md">录屏技能</a>
+  <a href="README.en.md">English</a>　<a href="#飞书审阅演示">看样片</a>　<a href="#系统架构">架构图</a>　<a href="#终端安装向导">接入项目</a>　<a href="https://www.npmjs.com/package/create-report-bot">npm</a>　<a href="skills/record-update/SKILL.md">录屏技能</a>
 </p>
 
 <p align="center">
@@ -54,25 +54,21 @@
 
 在 Linux 上准备好 Node.js 20+、npm 和 Python 3.12+。内置样片无需登录，也不会扫描你的项目。
 
-在 Report Bot 源码目录运行以下命令。
-
 ```bash
-npx --yes "file:$PWD" demo
+npx create-report-bot@latest demo
 ```
-
-发布到 npm 后，也可以用 `npx create-report-bot@latest demo` 试用。
 
 打开终端显示的地址，点 **00:03 查看全部** 跳到第二次点击前。切换字幕时，播放位置保持不变。按 Ctrl+C 关闭示例。
 
 ### 接入自己的项目
 
-常驻录制还需要 Git、systemd 用户服务、FFmpeg 和中文字体。[检查录制环境](docs/recording.md)后，在要跟踪的项目目录运行。下面假设 Report Bot 的源码在 `~/report-bot`，也可以换成本地 `.tgz` 包的路径。
+常驻录制还需要 Git、systemd 用户服务、FFmpeg 和中文字体。[检查录制环境](docs/recording.md)后，在要跟踪的项目目录运行。
 
 ```bash
-npx --yes "file:$HOME/report-bot"
+npx create-report-bot@latest
 ```
 
-npm 发布后的安装命令为 `npx create-report-bot@latest`。
+如果已经下载源码或 `.tgz` 安装包，可将命令中的 `create-report-bot@latest` 换成本地路径，例如 `"file:$HOME/report-bot"`。
 
 1. **选择审阅方式。** 可以只在本机制作，也可以把成片发到飞书私聊，或在批准后发到指定内部群。
 2. **确认项目和分支。** 向导识别根目录的 `preview:demo` 脚本。没有脚本时，填入能从源码归档离线启动的命令，在 `127.0.0.1:$PORT/demo` 提供隔离的演示数据。

@@ -7,7 +7,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">简体中文</a> &nbsp; <a href="#feishu-walkthrough">Feishu walkthrough</a> &nbsp; <a href="#architecture">Architecture</a> &nbsp; <a href="#guided-setup">Guided setup</a> &nbsp; <a href="skills/record-update/SKILL.md">Recording skill</a>
+  <a href="README.md">简体中文</a> &nbsp; <a href="#feishu-walkthrough">Feishu walkthrough</a> &nbsp; <a href="#architecture">Architecture</a> &nbsp; <a href="#guided-setup">Guided setup</a> &nbsp; <a href="https://www.npmjs.com/package/create-report-bot">npm</a> &nbsp; <a href="skills/record-update/SKILL.md">Recording skill</a>
 </p>
 
 <p align="center">
@@ -52,25 +52,23 @@ This reconstruction uses a redacted Feishu interface and the public sample. Mess
 
 ## Guided setup
 
-On Linux with Node.js 20+, npm and Python 3.12+, run this from the Report Bot source directory. The sample opens a local viewer without signing in or scanning a project.
+The demo requires Linux, Node.js 20+, npm and Python 3.12+. The sample opens a local viewer without signing in or scanning a project.
 
 ```bash
-npx --yes "file:$PWD" demo
+npx create-report-bot@latest demo
 ```
-
-Once published to npm, the equivalent command is `npx create-report-bot@latest demo`.
 
 Open the URL printed in the terminal. Click **00:03 查看全部** to replay the second click. Toggle captions to switch between videos at the same position. Press Ctrl+C to stop the demo.
 
 ### Connect your project
 
-Background recording also needs Git, systemd user services, FFmpeg and Chinese fonts. Check the [recording requirements](docs/recording.md), then run this in the project you want to track. Replace `$HOME/report-bot` with the path to your checkout or local `.tgz` package.
+Background recording also needs Git, systemd user services, FFmpeg and Chinese fonts. Check the [recording requirements](docs/recording.md), then run this in the project you want to track.
 
 ```bash
-npx --yes "file:$HOME/report-bot"
+npx create-report-bot@latest
 ```
 
-Once published to npm, run `npx create-report-bot@latest`.
+To use a local checkout or `.tgz` package, replace `create-report-bot@latest` with `"file:$HOME/report-bot"` and adjust the path.
 
 1. **Choose a review workflow.** Keep recordings local, receive private Feishu drafts, or enable delivery to a specific internal group after approval.
 2. **Confirm the project and branch.** The wizard detects a root `preview:demo` script. Otherwise, supply an offline command that serves an isolated demo at `127.0.0.1:$PORT/demo` from a Git archive.
