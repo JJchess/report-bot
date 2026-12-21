@@ -1,0 +1,294 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="840" viewBox="0 0 1200 840" role="img" aria-labelledby="arch-title arch-desc" font-family="system-ui,-apple-system,sans-serif">
+  <title id="arch-title">Report Bot 系统架构</title>
+  <desc id="arch-desc">本地标签进入队列，录屏归档后发到飞书私聊。修改意见返回制作队列，追问沿用同一只读会话，批准后核对最新稿并发到指定群。</desc>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#16634e"/></marker>
+    <marker id="left" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#305777"/></marker>
+    <marker id="rev" markerWidth="7" markerHeight="7" refX="8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M1 1L9 5L1 9Z" fill="#aa4a25"/></marker>
+    <linearGradient id="mint" x1="0" x2="0.6" y1="0" y2="1">
+      <stop stop-color="#fafff9"/><stop offset="1" stop-color="#9cd2b8"/>
+    </linearGradient>
+    <linearGradient id="ice" x1="0" x2=".9" y1="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#abc9e3"/>
+    </linearGradient>
+    <linearGradient id="metal" x1=".1" x2=".9" y1="0" y2="1">
+      <stop stop-color="#9ea8a6"/><stop offset=".3" stop-color="#fffefa"/><stop offset=".7" stop-color="#c4ccc9"/><stop offset="1" stop-color="#f7fbfa"/>
+    </linearGradient>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <path d="M0 0V3" stroke="#163d36" stroke-width=".65" opacity=".45"/>
+    </pattern>
+    <g id="paper" stroke="#244e42" stroke-width="1" stroke-linejoin="round">
+      <path d="M-35 5L-35 1L-4-12L35-2V2L4 16Z" fill="#c4d6cc"/>
+      <path d="M-35 1L-3-12L35-2L3 12Z" fill="#fffef6"/>
+      <path d="M3 12V16M3 12L35-2V2L3 16Z" fill="url(#hatch)"/>
+    </g>
+    <g id="person" stroke="#224660" stroke-width="1.35">
+      <path d="M-14 12C-14-6 14-6 14 12Q0 18-14 12Z" fill="url(#ice)"/>
+      <path d="M-10 11Q-8 5-5 4M10 11Q8 5 5 4" stroke="#6490b5" fill="none"/>
+      <circle r="8" cy="-7" fill="#fffdf8"/>
+    </g>
+    <marker id="end0" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#233044"/></marker>
+  <marker id="end1" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#147058"/></marker>
+  <marker id="end2" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#275d90"/></marker>
+  <marker id="end3" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#954726"/></marker>
+  <marker id="end4" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#615495"/></marker>
+  <marker id="end5" markerWidth="6.5" markerHeight="6.5" refX="8.8" refY="5" viewBox="0 0 10 10" orient="auto"><path d="M0 0L10 5L0 10L2 5Z" fill="#c07420"/></marker>
+  <g id="git" transform="translate(0 0)" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="24" rx="46" ry="7" fill="#adc9ba" opacity=".42"/>
+    <use href="#paper" transform="translate(0 13)"/><use href="#paper" transform="translate(0 7)"/><use href="#paper" transform="translate(0 1)"/><use href="#paper" transform="translate(0 -5)"/>
+    <g transform="matrix(.98 .25 -1 .39 0 -6)" stroke-width="2.5">
+      <path d="M-16-6h10m-5-4v8M-16 6h10" stroke="#126448"/>
+      <path d="M-1-6h15" stroke="#65b796"/><path d="M-1 6h8" stroke="#ea9671"/>
+    </g>
+    <path d="M-35-2V-29M-18-9V-29M0-16V-36" stroke="#578a78" stroke-dasharray="1 3" fill="none"/>
+    <path d="M-35-29H-16Q-11-29-8-33L-4-37Q-2-39 2-39H16" stroke="#154d3c" stroke-width="2.1" fill="none"/>
+    <g stroke="#154d3c" stroke-width="1.6"><circle cx="-35" cy="-29" r="4" fill="white"/><circle cx="-17" cy="-29" r="4" fill="white"/><circle cx="3" cy="-39" r="4.5" fill="#24915f"/></g>
+    <g transform="translate(5 -32) rotate(8)">
+      <path d="M0 0H40V18H0L-8 9Z" stroke="#133d30" stroke-width="1" fill="#0b6b50"/>
+      <circle cx="-2" cy="9" r="1.6" fill="#fff"/>
+      <text x="20" y="8.4" font-size="12" font-weight="500" text-anchor="middle" dominant-baseline="central" fill="white">v1.0.0</text>
+    </g></g>
+  <g id="film" transform="translate(0 0)" stroke="#173d35" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="27" rx="51" ry="6.2" fill="#aac7ba" stroke="none" opacity=".46"/>
+    <g transform="translate(-14 -43)">
+      <rect x="4" y="0" width="55" height="33" rx="3" fill="#b8dfce"/>
+      <rect x="0" y="4" width="55" height="32" rx="3" fill="#fffef9"/>
+      <path d="M1 12H54" stroke-width=".8"/>
+      <circle cx="5" cy="8" r="1.6" fill="#196752" stroke="none"/><circle cx="11" cy="8" r="1.6" fill="#196752" stroke="none"/><circle cx="17" cy="8" r="1.6" fill="#196752" stroke="none"/><rect x="6" y="16" width="5" height="5" rx="1" fill="#91cbb5" stroke="none"/><path d="M15 18.5h17" stroke="#4b7b6b" stroke-width="1.5"/><rect x="6" y="24" width="5" height="5" rx="1" fill="#91cbb5" stroke="none"/><path d="M15 26.5h13" stroke="#4b7b6b" stroke-width="1.5"/>
+      <rect x="36" y="15" width="14" height="8" rx="2" fill="#168460"/>
+      <path d="M44 20l1.5 17 4-5 4.5 6.6 3.2-2.3L52.5 30l6.2-.6Z" fill="white" stroke-width="1.6"/>
+      <path d="M42 12V9M49 13l2-3M36 13l-2-3" stroke="#e76831"/>
+    </g>
+    <path d="M-38-4l11-6H25L36-4V19L27 26H-38Z" fill="url(#mint)"/>
+    <rect x="-39" y="-4.5" width="66" height="31" rx="4" fill="url(#mint)"/>
+    <path d="M28-2l8-2v23l-8 6Z" fill="url(#hatch)"/>
+    <circle cx="18" cy="2" r="3" fill="#f0783f"/><rect x="3" y="7" width="15" height="14" rx="3" fill="#087050"/>
+    <path d="M8 10L14 14L8 18Z" fill="#fff" stroke="none"/>
+    <circle cx="-20" cy="8" r="21" fill="url(#metal)" stroke-width="1.45"/>
+    <circle cx="-20" cy="8" r="18.3" fill="none" stroke-width=".6"/>
+    <circle transform="translate(-20 8) rotate(0)" cy="-11.5" r="4.5" fill="#345750" stroke-width=".85"/><circle transform="translate(-20 8) rotate(72)" cy="-11.5" r="4.5" fill="#345750" stroke-width=".85"/><circle transform="translate(-20 8) rotate(144)" cy="-11.5" r="4.5" fill="#345750" stroke-width=".85"/><circle transform="translate(-20 8) rotate(216)" cy="-11.5" r="4.5" fill="#345750" stroke-width=".85"/><circle transform="translate(-20 8) rotate(288)" cy="-11.5" r="4.5" fill="#345750" stroke-width=".85"/>
+    <circle cx="-20" cy="8" r="4.5" fill="url(#metal)"/><circle cx="-20" cy="8" r="1.2" fill="#184637"/></g>
+  <g id="folder" transform="translate(0 0)" stroke="#183e32" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="27" rx="49" ry="6.2" fill="#9dbfaa" opacity=".35" stroke="none"/>
+    <path d="M-39 22V-25Q-39-28-36-28H-17L-9-21H32V26Z" fill="#7bb99c"/>
+    <g transform="rotate(-9)"><path d="M-22 5V-40H10L20-29V8Z" fill="#fffdf7"/><path d="M10-40v11h10M-15-29h17m-17 6h28m-28 6h22" fill="none"/></g>
+    <g transform="translate(12 -16) rotate(8)">
+      <rect x="-17" y="-13" width="40" height="30" rx="2" fill="#165742"/>
+      <rect x="-13" y="-8" width="32" height="20" rx="1" fill="#edfff7" stroke="none"/>
+      <path d="M-1-5L10 2L-1 9Z" fill="#116349" stroke="none"/>
+      <path d="M-14-10.5H20M-14 14H20" stroke="#fafaf4" stroke-width="2.1" stroke-dasharray="1 5"/>
+    </g>
+    <path d="M-39 24l6-30Q-32-9-28-9h16l5 6h45q5 0 4 5l-5 22q-1 4-5 4h-67q-5 0-4-4Z" fill="url(#mint)"/>
+    <path d="M-29 5H-8M-30 10H-16" fill="none" stroke="#3f8c71"/>
+    <circle cx="29" cy="14" r="13" fill="white"/>
+    <path d="M22.5 14l4.5 4.5 9-10" stroke="#008455" stroke-width="3" fill="none"/></g>
+  <g id="group" transform="translate(0 0)" stroke="#24465e" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="26" rx="52" ry="6" stroke="none" fill="#bbcfdf" opacity=".58"/>
+    <path d="M-33-12V-29Q-33-33-29-33H21Q25-33 25-29V-14Q25-9 21-9H-8L-16-3V-9H-29Q-33-9-33-12Z" fill="white"/>
+    <path d="M-24-27L-14-21L-24-15Z" fill="#306183" stroke="none"/>
+    <path d="M-7-24H15M-7-18H8" stroke="#6a92b1" stroke-width="2"/>
+    <circle cx="27" cy="-29" r="10" fill="#117958" stroke="#225a49"/>
+    <path d="M22-29l3.5 3.5 6.5-7" stroke="white" stroke-width="2.4" fill="none"/>
+    <use href="#person" transform="translate(-25 10) scale(.85)"/><use href="#person" transform="translate(25 10) scale(.85)"/>
+    <use href="#person" transform="translate(0 11) scale(1.12)"/></g>
+  <g id="review" transform="translate(0 0)" stroke="#224660" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="26" rx="48" ry="5" stroke="none" fill="#bbcfdf" opacity=".57"/>
+    <g transform="translate(-11 -6) rotate(-7)">
+      <rect x="-26" y="-28" width="56" height="62" rx="5" fill="url(#ice)"/>
+      <rect x="-22" y="-24" width="48" height="54" rx="3" fill="#fffef8"/>
+      <path d="M-10-20v-7h6a6 6 0 0 1 12 0h6v7Z" fill="url(#metal)"/>
+      <g transform="translate(0 -10)"><rect x="-16" y="-4" width="8" height="8" rx="1" fill="#d5efe2" stroke-width=".75"/><path d="M-15 0l3 3 6-7" stroke="#0b7655" stroke-width="1.7" fill="none"/><path d="M-1 0h19" fill="none" stroke="#6489a1" stroke-width="2"/></g><g transform="translate(0 3)"><rect x="-16" y="-4" width="8" height="8" rx="1" fill="#d5efe2" stroke-width=".75"/><path d="M-15 0l3 3 6-7" stroke="#0b7655" stroke-width="1.7" fill="none"/><path d="M-1 0h19" fill="none" stroke="#6489a1" stroke-width="2"/></g><g transform="translate(0 16)"><rect x="-16" y="-4" width="8" height="8" rx="1" fill="#d5efe2" stroke-width=".75"/><path d="M-15 0l3 3 6-7" stroke="#0b7655" stroke-width="1.7" fill="none"/><path d="M-1 0h19" fill="none" stroke="#6489a1" stroke-width="2"/></g>
+    </g>
+    <path d="M20 3L40 23" stroke-width="10" fill="none"/>
+    <path d="M20 3L40 23" stroke-width="7" stroke="#729abc" fill="none"/>
+    <path d="M30 11L39 20" stroke="#cae6fe" fill="none"/>
+    <circle cx="12" cy="-5" r="19" fill="url(#metal)"/>
+    <circle cx="12" cy="-5" r="15.8" fill="#edfcf5"/>
+    <path d="M4-5L10 1l11-13" stroke="#117958" stroke-width="3.3" fill="none"/></g>
+  <g id="chat" transform="translate(0 0)" stroke="#234861" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round">
+    <ellipse cy="26" rx="47" ry="6" stroke="none" fill="#bbcfdf" opacity=".58"/>
+    <path d="M-42-25Q-42-33-34-33H14Q21-33 21-26V2Q21 9 14 9H-24L-36 17V9Q-42 9-42 2Z" fill="white"/>
+    <rect x="-35" y="-26" width="29" height="23" rx="3" fill="url(#ice)"/>
+    <path d="M-25-21l11 6-11 6Z" fill="#255678" stroke="none"/>
+    <path d="M0-24H14M0-18H10M0-12H14M-34 2H-15" stroke-width="1.8" stroke="#5989aa"/>
+    <path d="M-6 3Q-6-3 1-3H34Q41-3 41 3V14Q41 20 34 20v9l-11-9H1Q-6 20-6 14Z" fill="#bbd9ef"/>
+    <circle cx="11" cy="8.5" r="1.6" fill="#204762" stroke="none"/><circle cx="17" cy="8.5" r="1.6" fill="#204762" stroke="none"/><circle cx="23" cy="8.5" r="1.6" fill="#204762" stroke="none"/></g>
+  </defs>
+  <rect x="0" y="0" width="1200" height="840" rx="0" fill="#fff" stroke="none" stroke-width="1.6" />
+  <!-- Release, review and delivery -->
+  <rect x="18" y="101" width="364" height="552" rx="16" fill="#eff8f2" stroke="#9cbeab" stroke-width="1.45" />
+  <text x="229" y="42.8" text-anchor="middle" font-size="25" font-weight="700" fill="#147058">版本录制</text>
+  <path d="M119 64H339" stroke="#233044" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end0)" />
+  <rect x="418" y="101" width="364" height="552" rx="16" fill="#edf5fc" stroke="#9bb8d6" stroke-width="1.45" />
+  <text x="600" y="42.8" text-anchor="middle" font-size="25" font-weight="700" fill="#275d90">飞书审阅</text>
+  <path d="M461 64H739" stroke="#233044" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end0)" />
+  <rect x="818" y="101" width="364" height="552" rx="16" fill="#fff6e8" stroke="#d7b993" stroke-width="1.45" />
+  <text x="971" y="42.8" text-anchor="middle" font-size="25" font-weight="700" fill="#954726">审批与投递</text>
+  <path d="M861 64H1081" stroke="#233044" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end0)" />
+  <use href="#git" transform="translate(65 55) scale(0.96)"/>
+  <use href="#film" transform="translate(400 54) scale(0.98)"/>
+  <use href="#chat" transform="translate(800 54) scale(0.98)"/>
+  <use href="#group" transform="translate(1135 52) scale(0.96)"/>
+  <!-- A -->
+  <rect x="36" y="126" width="332" height="130" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="34" y="123" width="332" height="130" rx="11" fill="#fff" stroke="#147058" stroke-width="1.7" />
+  <rect x="35" y="124" width="330" height="37" rx="10" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <rect x="35" y="147" width="330" height="14" rx="0" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <text x="200" y="149.3" text-anchor="middle" font-size="21" font-weight="700" fill="#147058">版本队列</text>
+  <path d="M66 194H337" stroke="#233044" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end0)" />
+  <path d="M101 194q10 0 16-11h48q5 0 16 11" stroke="#147058" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <circle cx="72" cy="194" r="6" fill="#b8dfc7" stroke="#147058" stroke-width="1.6"/>
+  <circle cx="119" cy="194" r="6" fill="#b8dfc7" stroke="#147058" stroke-width="1.6"/>
+  <circle cx="166" cy="194" r="6" fill="#b8dfc7" stroke="#147058" stroke-width="1.6"/>
+  <circle cx="213" cy="194" r="6" fill="#b8dfc7" stroke="#147058" stroke-width="1.6"/>
+  <circle cx="260" cy="194" r="8" fill="#147058" stroke="#233044" stroke-width="1.6"/>
+  <circle cx="307" cy="194" r="6" fill="#fff" stroke="#147058" stroke-width="1.6"/>
+  <circle cx="142" cy="183" r="5" fill="#fff" stroke="#147058" stroke-width="1.6"/>
+  <text x="105" y="232.9" text-anchor="middle" font-size="17" font-weight="500" fill="#131e2d">本地分支</text>
+  <text x="238" y="233.3" text-anchor="middle" font-size="18" font-weight="700" fill="#147058">v1.0.0</text>
+  <text x="314" y="232.6" text-anchor="middle" font-size="16" font-weight="500" fill="#586578">未标记</text>
+  <path d="M200 254V282" stroke="#147058" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end1)" />
+  <rect x="36" y="288" width="332" height="175" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="34" y="285" width="332" height="175" rx="11" fill="#fff" stroke="#147058" stroke-width="1.7" />
+  <rect x="35" y="286" width="330" height="37" rx="10" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <rect x="35" y="309" width="330" height="14" rx="0" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <text x="200" y="311.4" text-anchor="middle" font-size="21" font-weight="700" fill="#147058">独立源码副本</text>
+  <use href="#film" transform="translate(91 376) scale(0.8)"/>
+  <path d="M140 375H159" stroke="#147058" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end1)" />
+  <rect x="166" y="337" width="182" height="76" rx="6" fill="#f5f9f7" stroke="#8cb7a9" stroke-width="1.4" />
+  <rect x="166" y="337" width="182" height="16" rx="5" fill="#ceeadc" stroke="none" stroke-width="1.6" />
+  <circle cx="178" cy="345" r="2.6" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <circle cx="187" cy="345" r="2.6" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <circle cx="196" cy="345" r="2.6" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <rect x="179" y="361" width="9" height="8" rx="1" fill="#65b08a" stroke="none" stroke-width="1.6" />
+  <rect x="195" y="363" width="55" height="4" rx="2" fill="#719f94" stroke="none" stroke-width="1.6" />
+  <rect x="179" y="377" width="9" height="8" rx="1" fill="#65b08a" stroke="none" stroke-width="1.6" />
+  <rect x="195" y="379" width="48" height="4" rx="2" fill="#719f94" stroke="none" stroke-width="1.6" />
+  <rect x="179" y="393" width="9" height="8" rx="1" fill="#65b08a" stroke="none" stroke-width="1.6" />
+  <rect x="195" y="395" width="41" height="4" rx="2" fill="#719f94" stroke="none" stroke-width="1.6" />
+  <rect x="281" y="363" width="52" height="18" rx="4" fill="#137b63" stroke="none" stroke-width="1.6" />
+  <path d="M307 371l19 12-10 1 4 9-6 3-4-10-7 7z" stroke="#233044" stroke-width="1.7" fill="#fff" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="91" y="438.3" text-anchor="middle" font-size="18" font-weight="650" fill="#147058">Codex</text>
+  <text x="258" y="438.3" text-anchor="middle" font-size="18" font-weight="650" fill="#147058">Playwright</text>
+  <path d="M200 461V491" stroke="#147058" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end1)" />
+  <rect x="217" y="464" width="97" height="24" rx="8" fill="#eff8f2" stroke="none" stroke-width="1.6" />
+  <text x="266" y="481.9" text-anchor="middle" font-size="17" font-weight="600" fill="#147058">FFmpeg</text>
+  <rect x="36" y="497" width="332" height="135" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="34" y="494" width="332" height="135" rx="11" fill="#fff" stroke="#147058" stroke-width="1.7" />
+  <rect x="35" y="495" width="330" height="37" rx="10" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <rect x="35" y="518" width="330" height="14" rx="0" fill="#d6ede0" stroke="none" stroke-width="1.6" />
+  <text x="200" y="520.4" text-anchor="middle" font-size="21" font-weight="700" fill="#147058">版本归档</text>
+  <use href="#folder" transform="translate(92 582) scale(0.85)"/>
+  <text x="155" y="566.3" text-anchor="start" font-size="18" font-weight="650" fill="#131e2d">MP4 × 2&#160;&#160; SRT&#160;&#160; TXT</text>
+  <text x="155" y="602.3" text-anchor="start" font-size="18" font-weight="500" fill="#131e2d">关键帧与校验清单</text>
+  <!-- B -->
+  <rect x="436" y="126" width="332" height="166" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="434" y="123" width="332" height="166" rx="11" fill="#fff" stroke="#275d90" stroke-width="1.7" />
+  <rect x="435" y="124" width="330" height="37" rx="10" fill="#d9e9fa" stroke="none" stroke-width="1.6" />
+  <rect x="435" y="147" width="330" height="14" rx="0" fill="#d9e9fa" stroke="none" stroke-width="1.6" />
+  <text x="600" y="149.3" text-anchor="middle" font-size="21" font-weight="700" fill="#275d90">私聊审阅稿</text>
+  <rect x="450" y="173" width="300" height="99" rx="9" fill="#f6f9fd" stroke="#abc3dc" stroke-width="1.25" />
+  <text x="464" y="201.3" text-anchor="start" font-size="18" font-weight="700" fill="#131e2d">v1.0.0</text>
+  <text x="547" y="200.9" text-anchor="start" font-size="17" font-weight="650" fill="#275d90">Update</text>
+  <rect x="464" y="217" width="101" height="41" rx="5" fill="#d9e9fa" stroke="#275d90" stroke-width="1.3" />
+  <path d="M509 227l17 10-17 11z" stroke="#275d90" stroke-width="1" fill="#275d90" stroke-linecap="round" stroke-linejoin="round" />
+  <rect x="584" y="218" width="147" height="5" rx="2" fill="#4b708e" stroke="none" stroke-width="1.6" />
+  <rect x="584" y="233" width="133" height="5" rx="2" fill="#adc4d7" stroke="none" stroke-width="1.6" />
+  <rect x="584" y="248" width="119" height="5" rx="2" fill="#adc4d7" stroke="none" stroke-width="1.6" />
+  <path d="M600 290V320" stroke="#275d90" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end2)" />
+  <rect x="436" y="326" width="332" height="133" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="434" y="323" width="332" height="133" rx="11" fill="#fff" stroke="#275d90" stroke-width="1.7" />
+  <rect x="435" y="324" width="330" height="37" rx="10" fill="#d9e9fa" stroke="none" stroke-width="1.6" />
+  <rect x="435" y="347" width="330" height="14" rx="0" fill="#d9e9fa" stroke="none" stroke-width="1.6" />
+  <text x="600" y="349.4" text-anchor="middle" font-size="21" font-weight="700" fill="#275d90">指令识别</text>
+  <rect x="451" y="385" width="136" height="34" rx="6" fill="#f5faff" stroke="#275d90" stroke-width="1.25" />
+  <text x="519" y="408.3" text-anchor="middle" font-size="18" font-weight="600" fill="#275d90">引用消息</text>
+  <rect x="609.5" y="385" width="139" height="34" rx="6" fill="#f5faff" stroke="#275d90" stroke-width="1.25" />
+  <text x="679" y="408.3" text-anchor="middle" font-size="18" font-weight="600" fill="#275d90">当前批次</text>
+  <path d="M600 456V494M491 493H709" stroke="#275d90" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M491 493V523" stroke="#275d90" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end2)" />
+  <path d="M600 493V523" stroke="#275d90" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end2)" />
+  <path d="M709 493V523" stroke="#275d90" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end2)" />
+  <rect x="445" y="527" width="92" height="34" rx="6" fill="#ffe9d7" stroke="#954726" stroke-width="1.25" />
+  <text x="491" y="550.3" text-anchor="middle" font-size="18" font-weight="600" fill="#954726">改稿</text>
+  <rect x="554" y="527" width="92" height="34" rx="6" fill="#f4edff" stroke="#615495" stroke-width="1.25" />
+  <text x="600" y="550.3" text-anchor="middle" font-size="18" font-weight="600" fill="#615495">提问</text>
+  <rect x="663" y="527" width="92" height="34" rx="6" fill="#ddf2e7" stroke="#147058" stroke-width="1.25" />
+  <text x="709" y="550.3" text-anchor="middle" font-size="18" font-weight="600" fill="#147058">批准</text>
+  <path d="M445 544H396Q389 544 389 537V197Q389 190 382 190H367" stroke="#954726" stroke-width="2.3" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end3)" stroke-dasharray="6 5"/>
+  <path d="M410 552C419 551 419 537 410 536" stroke="#fff" stroke-width="6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M367 581H402Q410 581 410 573V552C419 551 419 537 410 536V227Q410 220 417 220H433" stroke="#275d90" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end2)" />
+  <path d="M755 544H790Q802 544 802 532V199Q802 190 811 190H832" stroke="#147058" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end1)" />
+  <text x="528" y="616.0" text-anchor="middle" font-size="17" font-weight="600" fill="#615495">问题</text>
+  <text x="678" y="616.0" text-anchor="middle" font-size="17" font-weight="600" fill="#615495">答复</text>
+  <!-- C -->
+  <rect x="836" y="126" width="332" height="130" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="834" y="123" width="332" height="130" rx="11" fill="#fff" stroke="#954726" stroke-width="1.7" />
+  <rect x="835" y="124" width="330" height="37" rx="10" fill="#fae6c8" stroke="none" stroke-width="1.6" />
+  <rect x="835" y="147" width="330" height="14" rx="0" fill="#fae6c8" stroke="none" stroke-width="1.6" />
+  <text x="1000" y="149.3" text-anchor="middle" font-size="21" font-weight="700" fill="#954726">选定发布范围</text>
+  <rect x="853.5" y="191" width="131" height="34" rx="6" fill="#fffaf2" stroke="#954726" stroke-width="1.25" />
+  <text x="919" y="214.3" text-anchor="middle" font-size="18" font-weight="600" fill="#954726">单条审批</text>
+  <rect x="1006.5" y="191" width="139" height="34" rx="6" fill="#fffaf2" stroke="#954726" stroke-width="1.25" />
+  <text x="1076" y="214.3" text-anchor="middle" font-size="18" font-weight="600" fill="#954726">批量审批</text>
+  <path d="M1000 254V282" stroke="#954726" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end3)" />
+  <rect x="836" y="288" width="332" height="175" rx="8" fill="#192e3910" stroke="none" stroke-width="1.6" />
+  <rect x="834" y="285" width="332" height="175" rx="11" fill="#fff" stroke="#954726" stroke-width="1.7" />
+  <rect x="835" y="286" width="330" height="37" rx="10" fill="#fae6c8" stroke="none" stroke-width="1.6" />
+  <rect x="835" y="309" width="330" height="14" rx="0" fill="#fae6c8" stroke="none" stroke-width="1.6" />
+  <text x="1000" y="311.4" text-anchor="middle" font-size="21" font-weight="700" fill="#954726">发送前核验</text>
+  <use href="#review" transform="translate(893 387) scale(0.88)"/>
+  <circle cx="964" cy="351" r="10" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <path d="M959 351l3.4 3.7 7-8.2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="983" y="357.3" text-anchor="start" font-size="18" font-weight="550" fill="#131e2d">审阅人与机器人</text>
+  <circle cx="964" cy="389" r="10" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <path d="M959 389l3.4 3.7 7-8.2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="983" y="395.3" text-anchor="start" font-size="18" font-weight="550" fill="#131e2d">稿件版本与校验值</text>
+  <circle cx="964" cy="427" r="10" fill="#147058" stroke="none" stroke-width="1.6"/>
+  <path d="M959 427l3.4 3.7 7-8.2" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="983" y="433.3" text-anchor="start" font-size="18" font-weight="550" fill="#131e2d">目标内部群</text>
+  <path d="M1000 461V477" stroke="#954726" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end3)" />
+  <path d="M1000 480L1074 523L1000 566L926 523Z" stroke="#954726" stroke-width="1.75" fill="#ffedbd" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="1000" y="529.3" text-anchor="middle" font-size="18" font-weight="700" fill="#954726">群发结果</text>
+  <path d="M926 523H906V580" stroke="#147058" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end1)" />
+  <path d="M1074 523H1095V580" stroke="#954726" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end3)" stroke-dasharray="6 5"/>
+  <text x="883" y="556.6" text-anchor="middle" font-size="16" font-weight="600" fill="#147058">成功</text>
+  <text x="1105" y="557.6" text-anchor="start" font-size="16" font-weight="600" fill="#954726">未知</text>
+  <rect x="846" y="586" width="142" height="34" rx="6" fill="#e1f3e8" stroke="#147058" stroke-width="1.25" />
+  <text x="917" y="609.3" text-anchor="middle" font-size="18" font-weight="600" fill="#147058">保存回执</text>
+  <rect x="1007.5" y="586" width="147" height="34" rx="6" fill="#ffe9dc" stroke="#954726" stroke-width="1.25" />
+  <text x="1081" y="609.3" text-anchor="middle" font-size="18" font-weight="600" fill="#954726">暂停核对</text>
+  <!-- Persistent read-only question session -->
+  <rect x="18" y="683" width="1164" height="136" rx="14" fill="#f5f4fc" stroke="#615495" stroke-width="1.8" stroke-dasharray="6 5"/>
+  <path d="M575 562V700" stroke="#615495" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <path d="M625 701V563" stroke="#615495" stroke-width="2.25" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" stroke-dasharray="6 5"/>
+  <g transform="translate(68 752)" stroke="#615495" stroke-width="1.7" fill="#dcd9f6"><path d="M-24-15v31a24 8 0 0 0 48 0v-31Z"/><path d="M-24-5a24 8 0 0 0 48 0M-24 5a24 8 0 0 0 48 0" fill="none"/><ellipse cy="-15" rx="24" ry="8" fill="#fff"/></g>
+  <text x="112" y="734.3" text-anchor="start" font-size="18" font-weight="600" fill="#131e2d">近期私信</text>
+  <text x="112" y="759.3" text-anchor="start" font-size="18" font-weight="600" fill="#131e2d">版本记录</text>
+  <text x="112" y="784.3" text-anchor="start" font-size="18" font-weight="600" fill="#131e2d">发送回执</text>
+  <path d="M295 752H433" stroke="#615495" stroke-width="2.1" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <text x="364" y="736.0" text-anchor="middle" font-size="17" font-weight="600" fill="#615495">上下文</text>
+  <rect x="438" y="702" width="324" height="98" rx="11" fill="#fff" stroke="#615495" stroke-width="2" />
+  <text x="600" y="734.7" text-anchor="middle" font-size="22" font-weight="700" fill="#615495">同一只读会话</text>
+  <path d="M498 771h49" stroke="#615495" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <circle cx="487" cy="771" r="13" fill="#e5e0f6" stroke="#615495" stroke-width="1.6"/>
+  <text x="487" y="774.9" text-anchor="middle" font-size="14" font-weight="600" fill="#615495">t1</text>
+  <path d="M573 771h49" stroke="#615495" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <circle cx="562" cy="771" r="13" fill="#e5e0f6" stroke="#615495" stroke-width="1.6"/>
+  <text x="562" y="774.9" text-anchor="middle" font-size="14" font-weight="600" fill="#615495">t2</text>
+  <path d="M648 771h49" stroke="#615495" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <circle cx="637" cy="771" r="13" fill="#e5e0f6" stroke="#615495" stroke-width="1.6"/>
+  <text x="637" y="774.9" text-anchor="middle" font-size="14" font-weight="600" fill="#615495">t3</text>
+  <circle cx="712" cy="771" r="13" fill="#615495" stroke="#615495" stroke-width="1.6"/>
+  <text x="712" y="774.9" text-anchor="middle" font-size="14" font-weight="700" fill="white">t4</text>
+  <path d="M779 752H921" stroke="#615495" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" />
+  <path d="M921 775H779" stroke="#615495" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" marker-end="url(#end4)" stroke-dasharray="6 5"/>
+  <text x="850" y="734.0" text-anchor="middle" font-size="17" font-weight="600" fill="#615495">保存与恢复</text>
+  <path d="M944 723h27l12 12v37h-39z" stroke="#615495" stroke-width="1.7" fill="#e2dff7" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M971 723v12h12" stroke="#615495" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M952 743h22m-22 9h22m-22 9h13" stroke="#615495" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M952 732h27l12 12v37h-39z" stroke="#615495" stroke-width="1.7" fill="#fff" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M979 732v12h12" stroke="#615495" stroke-width="1.6" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <path d="M960 752h22m-22 9h22m-22 9h13" stroke="#615495" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round" />
+  <text x="1079" y="761.0" text-anchor="middle" font-size="20" font-weight="650" fill="#131e2d">会话标识</text>
+</svg>

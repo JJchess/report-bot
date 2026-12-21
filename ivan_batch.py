@@ -50,17 +50,18 @@ def valid(row, before):
     )
 
 
-def _recent(posts, rows, before):
+def _recent(posts, rows, before, single):
     n = len(rows)
     return (
         [mid for mid, _ in posts[:n]] == [row['latest'] for row in reversed(rows)]
-        and 0 < before - posts[0][1] <= RECENT_MS
+        and 0 < before - posts[0][1]
+        and (before - posts[0][1] <= RECENT_MS or (single and n == 1))
         and all(0 < posts[i-1][1] - posts[i][1] <= GAP_MS for i in range(1, n))
         and (len(posts) == n or posts[n-1][1] - posts[n][1] > GAP_MS)
     )
 
 
-def _reviews(anchor, quoted, version, before, posts):
+def _reviews(anchor, quoted, version, before, posts, single):
     # A fallback can suggest a checklist, but cannot establish permission to publish.
     entries = {}
     for p in dm.ROOT.glob('om_*.json'):
@@ -87,7 +88,7 @@ def _reviews(anchor, quoted, version, before, posts):
     if quoted and anchor not in {row['latest'] for row in rows}:
         return '这条是旧稿，未发群。请引用最新审阅稿。'
     pending = {i for i, e in enumerate(ordered) if e['status'] == 'pending'}
-    return rows, pending, _recent(posts, rows, before)
+    return rows, pending, _recent(posts, rows, before, single)
 
 
 def plan(m):
@@ -95,11 +96,14 @@ def plan(m):
     prefix = re.match(rf'^[vV]?({dm.SEMVER})(?![\d.])[\s,，:：]*', raw)
     version, text = (prefix[1], raw[prefix.end():]) if prefix else (None, raw)
     checklist = dm.read(dm.ROOT / ('choices-' + parent)) if dm.MID.fullmatch(parent) else None
+    single = dm.is_approval(raw)
+    if single and parent and not checklist:
+        return None
     confirm = checklist and text.lower() in ('approve', '确认发送', '确认发群')
-    if not confirm and not intent(text):
+    if not (single or confirm or intent(text)):
         return None
     if not (dm.CFG.get('allow_batch') is True and dm.CFG.get('allow_publish') is True):
-        return '批量审批未开启，未发群。'
+        return '群发未开启，未发群。' if dm.CFG.get('allow_publish') is not True else '批量审批未开启，未发群。请引用最新稿回复 approve。'
     before, mid = m['create_time_ms'], m['message_id']
     if (not dm.MID.fullmatch(mid) or m.get('updated') or m['sender_open_id'] != dm.CFG['owner']
             or before < max(dm.CFG['batch_since'], dm.CFG['publish_since'], dm.CFG['start'])
@@ -117,14 +121,17 @@ def plan(m):
                 or before <= checklist['created'] or version and version != rows[0]['version']):
             return '这份清单已失效，未发群。请重新查看待审清单。'
         pending = set(range(len(rows)))
-        direct = bool(parent) or 0 < before - posts[0][1] <= RECENT_MS
+        direct = bool(parent) or 0 < before - posts[0][1] <= RECENT_MS or (single and len(rows) == 1)
     else:
-        result = _reviews(anchor, bool(parent), version, before, posts)
+        result = _reviews(anchor, bool(parent), version, before, posts, single)
         if isinstance(result, str):
             return result
         rows, pending, direct = result
     names = [split_heading(r['title'])[1] for r in rows]
-    selected = pending if confirm else select(text, names)
+    if single and not confirm:
+        selected = {0} if len(rows) == 1 else None
+    else:
+        selected = pending if confirm else select(text, names)
     positions = pending if selected is None else pending & selected
     targets = [row for i, row in enumerate(rows) if i in positions]
     if not targets:
@@ -137,8 +144,11 @@ def plan(m):
     version = rows[0]['version']
     lines = '\n'.join(f'{i}. {names[n]}' for i, n in enumerate(sorted(positions), 1))
     if not direct or selected is None:
-        note = (f'v{version} 有 {len(targets)} 条待确认，尚未发群。\n{lines}\n'
-                f'引用清单回复 approve 会将以上稿件发到「{dm.CFG["group_name"]}」。也可以按编号选，例如「只发第 1 条」。')
+        note = f'v{version} 有 {len(targets)} 条待确认，尚未发群。\n{lines}\n'
+        if len(targets) == 1:
+            note += f'确认发到「{dm.CFG["group_name"]}」吗？直接回复「发吧」即可。'
+        else:
+            note += f'要发到「{dm.CFG["group_name"]}」的是哪几条？可以说「只发第 1 条」或「全部 approve」。'
         return dict(note=note, choices=batch)
     note = f'收到，准备把 v{version} 的 {len(targets)} 条更新发到「{dm.CFG["group_name"]}」。\n{lines}'
     return dict(note=note, batch=batch)

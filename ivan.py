@@ -320,6 +320,14 @@ def question(m):
     return dict(text=m['text'].strip(), created=created, session=scope, history=prior, reports=reports)
 
 
+def is_approval(text):
+    """Only an explicit approval can authorize a send. Scope is resolved separately."""
+    return bool(re.fullmatch(
+        r'(?:(?:这一?[条份稿]|这个)[ \t]*)?'
+        r'(?:approve|通过|批准|可以发了|直接发|(?:同意|确认|就|直接|可以)?发(?:送|布|群里?|到群里?|这一?[条份]|这个|吧))'
+        r'吧?[。.!！]*', text.strip(), re.I | re.ASCII))
+
+
 def handle(m):
     from ivan_batch import plan, reserved
 
@@ -327,9 +335,11 @@ def handle(m):
     # Acknowledging a draft never starts a revision or grants permission to publish.
     if ACK.fullmatch(text):
         return {'reaction': 'THUMBSUP'}
-    approve = text.lower() == 'approve'
+    approve = text.lower() == 'approve' or (CFG.get('allow_batch') is True and is_approval(text))
     if approve and m.get('updated'):
-        return '飞书标记这条消息有更新，未发群。请重新引用最新审阅稿，另发一条 approve。'
+        return '这条消息编辑过，未发群。请另发一条确认。'
+    if approve and (not parent or text.lower() != 'approve') and m['create_time_ms'] < CFG.get('single_since', 0):
+        return '旧指令不会重新执行，未发群。'
     original = original_review(parent)
     draft = ROOT / (original + '.json') if MID.fullmatch(original) else None
     entry = read(draft) if draft else None
@@ -347,7 +357,7 @@ def handle(m):
         return {'reaction': 'OnIt', 'review': entry['title'] if entry else ''}
     if not entry:
         if approve:
-            return '还没发群。请引用要发布的最新审阅稿，单独回复 approve。'
+            return '这条引用没有对应的审阅稿，未发群。回复「待审」查看稿件。'
         if text.lower() in ('hi', 'hello', 'ping', '你好', '在吗', '在吗？', '测试', 'test'):
             return '在。'
         if text in ('进度', '状态', 'status', '待审'):
@@ -557,8 +567,10 @@ def configure(config):
         bound.update(target=target, publish_since=now)
     if config.get('allow_batch') is True:
         bound.setdefault('batch_since', now)
+        bound.setdefault('single_since', now)
     else:
         bound.pop('batch_since', None)
+        bound.pop('single_since', None)
     # Bind the verified app's stable bot ID once. Display names are editable.
     CFG.clear()
     CFG['enabled'] = True
@@ -566,7 +578,8 @@ def configure(config):
         bound['bot_open_id'] = bot_open_id()
     save(identity, bound)
     CFG.update(config, start=bound['start'], publish_since=bound['publish_since'],
-               bot_open_id=bound.get('bot_open_id'), batch_since=bound.get('batch_since'))
+               bot_open_id=bound.get('bot_open_id'), batch_since=bound.get('batch_since'),
+               single_since=bound.get('single_since', 0))
 
 
 def main():

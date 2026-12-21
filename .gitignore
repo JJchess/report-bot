@@ -12,6 +12,7 @@ binding.json
 *.pem
 *.key
 *.mp4
+!/.github/assets/feishu-review.mp4
 *.zip
 !/.github/assets/sample.zip
 *.srt

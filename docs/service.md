@@ -2,6 +2,21 @@
 
 这些可选模板使用 `systemd --user`。单独启用扫描定时器只会读取本地 Git 仓库并写入队列。自动录制需要 Codex，飞书投递另行启用。模板固定使用 `~/.local/state/report-bot`，审阅目录是其中的 `review/`，运行一个项目和一条分支。使用其他状态目录时，请同时调整三个服务中的目录和访问限制。
 
+## 使用向导
+
+在要跟踪的项目里运行 [README 中的安装命令](../README.md#终端安装向导)。安装前先用 `--dry-run` 核对仓库和分支。根目录有 `preview:demo` 脚本时，默认命令为 `npm run preview:demo -- --host 127.0.0.1 --port "$PORT"`。请确保项目能从该版本的源码归档离线启动，提前准备好依赖和演示数据。向导不会运行项目代码来猜测页面地址。
+
+确认安装后，程序复制到 `~/.local/share/report-bot`，配置放在 `~/.config/report-bot`。向导优先使用已有的 Codex CLI 和飞书 CLI，缺失时装在自己的 `tools` 目录。Playwright 依赖按锁文件安装。设备登录和飞书授权在终端中进行。没有管理员权限时，可请管理员安装[系统媒体依赖](recording.md)。
+
+等待授权时可按 Ctrl+C 退出，在同一仓库、同一分支重跑会复用已保存的配置。配置、代码或服务模板与现有文件冲突时，向导会停止并保留原文件。已有飞书绑定时，使用 `status` 查看状态。若完成绑定后用户服务启动失败，先检查下面的日志。确认现有绑定和投递范围后再用最后一行重试飞书服务。
+
+```bash
+journalctl --user -u 'report-bot-*' -n 30 --no-pager
+systemctl --user enable --now report-bot-feishu.service
+```
+
+仅本机模式不会启用飞书服务。需要退出 SSH 后仍常驻时，按终端提示检查 `loginctl enable-linger "$USER"`。以下各节也可用于手动安装。
+
 ## 安装模板
 
 将源码放在 `~/.local/share/report-bot`。新安装可用下列命令。如果已经有这个目录，直接进入目录并核对源码。自动录制还需要按[录屏文档](recording.md)安装浏览器和录制依赖。

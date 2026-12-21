@@ -2,28 +2,129 @@
   <img src=".github/assets/report-bot.svg" width="264" alt="Report Bot">
 </p>
 
-<p align="center"><a href="README.md">简体中文</a> &nbsp;·&nbsp; English</p>
-
 <p align="center">
-  <strong>Record product changes and review them by Git version.</strong><br>
-  Click a caption to replay a step. Compare the footage and release notes across drafts.
+  <strong>Turn Git releases into short demos and release notes. Review them in Feishu and choose what goes to your team.</strong>
 </p>
 
 <p align="center">
-  <a href="docs/quickstart.en.md">Quickstart</a> &nbsp;·&nbsp;
-  <a href="https://raw.githubusercontent.com/JJchess/report-bot/main/.github/assets/sample.zip">Download sample</a> &nbsp;·&nbsp;
-  <a href="skills/record-update/SKILL.md">Recording skill</a> &nbsp;·&nbsp;
-  <a href="docs/service.md">Background service</a> &nbsp;·&nbsp;
-  <a href="docs/feishu.md">Feishu review</a>
+  <a href="README.md">简体中文</a> &nbsp; <a href="#feishu-walkthrough">Feishu walkthrough</a> &nbsp; <a href="#architecture">Architecture</a> &nbsp; <a href="#guided-setup">Guided setup</a> &nbsp; <a href="skills/record-update/SKILL.md">Recording skill</a>
 </p>
 
 <p align="center">
-  <img src=".github/assets/review.gif" width="980" alt="Clicking captions in the v1.0.0 review page to replay a filter that narrows a list of four drafts to two and then restores all four">
+  <img src=".github/assets/release-story.png" width="920" alt="A v1.0.0 Git tag feeds a recorder. A click filters four rows down to two. The recording, captions and release notes are archived together.">
 </p>
 
-## Record two clicks
+1. **Review in Feishu.** Reply to the clip and notes in your DM to request a revision.
+2. **Stay in one session.** Ask what changed, then “Did you send it?” The same thread resumes after a restart.
+3. **Review video and text together.** Replay a caption, compare drafts and approve one item or a batch.
+4. **Keep reports consistent.** Each entry names the version, change type and feature, then pairs actions with results.
 
-The [example script](skills/record-update/examples/record.mjs) opens four fictional drafts in Chromium. It clicks **待审** (Pending) and checks the titles of the two remaining drafts. Then it clicks **全部** (All) and checks that all four drafts are back. The demo UI, captions, and release notes are in Chinese.
+## Feishu walkthrough
+
+The first draft leaves out how many items the filter shows. The reviewer asks for the counts, checks the revised notes and replies to that message with `approve`.
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/JJchess/report-bot/main/.github/assets/feishu-review.mp4"><img src=".github/assets/review.gif" width="804" alt="A reviewer plays a clip in a Feishu DM, requests the counts, approves the revision and receives a delivery receipt."></a>
+</p>
+
+<p align="center">
+  <a href="https://raw.githubusercontent.com/JJchess/report-bot/main/.github/assets/feishu-review.mp4">Watch the full demo (22 seconds, Chinese captions)</a>
+</p>
+
+This reconstruction uses a redacted Feishu interface and the public sample. Messages and delivery receipts are simulated locally. Here is the approved copy in English.
+
+> **v1.0.0 | Update | Filter pending drafts**
+>
+> 1. Click **Pending** to show just the two drafts awaiting review.
+> 2. Click **All** to bring back the two reviewed drafts.
+
+[Download the filter demo](https://raw.githubusercontent.com/JJchess/report-bot/main/.github/assets/sample.zip) &nbsp; [Read the script](skills/record-update/examples/record.mjs) &nbsp; [Record it yourself](docs/quickstart.en.md)
+
+## Architecture
+
+<p align="center">
+  <a href=".github/assets/architecture.en.svg"><img src=".github/assets/architecture.en.svg" width="980" alt="A local tag queues a recording in a separate source snapshot. The archive feeds a Feishu DM. Edits return to recording. Approved drafts go to a verified group. The Q&amp;A session is read-only."></a>
+</p>
+
+- **Recording.** The service groups commits and diffs by Git tag. Each recording runs in a fresh snapshot of that version. Codex uses Playwright to operate the demo and check the result. FFmpeg renders the videos.
+- **Review.** The bot interprets your message in the context of the cited draft and active batch. Edits produce a new draft for the same release. Questions resume the same read-only Codex thread with recent DMs, relevant drafts and delivery records.
+- **Delivery.** After approval, the bot verifies identities, the current draft, file digests and the target group. It saves the receipt on success and pauses the batch if the outcome is uncertain.
+
+## Guided setup
+
+On Linux with Node.js 20+, npm and Python 3.12+, run this from the Report Bot source directory. The sample opens a local viewer without signing in or scanning a project.
+
+```bash
+npx --yes "file:$PWD" demo
+```
+
+Once published to npm, the equivalent command is `npx create-report-bot@latest demo`.
+
+Open the URL printed in the terminal. Click **00:03 查看全部** to replay the second click. Toggle captions to switch between videos at the same position. Press Ctrl+C to stop the demo.
+
+### Connect your project
+
+Background recording also needs Git, systemd user services, FFmpeg and Chinese fonts. Check the [recording requirements](docs/recording.md), then run this in the project you want to track. Replace `$HOME/report-bot` with the path to your checkout or local `.tgz` package.
+
+```bash
+npx --yes "file:$HOME/report-bot"
+```
+
+Once published to npm, run `npx create-report-bot@latest`.
+
+1. **Choose a review workflow.** Keep recordings local, receive private Feishu drafts, or enable delivery to a specific internal group after approval.
+2. **Confirm the project and branch.** The wizard detects a root `preview:demo` script. Otherwise, supply an offline command that serves an isolated demo at `127.0.0.1:$PORT/demo` from a Git archive.
+3. **Follow the links in the terminal.** The wizard installs missing tools and guides you through Codex sign-in. For Feishu, grant the requested permissions and DM the bot a one-time pairing code. Pass `--app-id cli_…` to use an existing dedicated app.
+4. **Sync your next release.** The first scan starts at the current tip. The service checks the local branch every five minutes. Your release process needs to sync the branch and its `vX.Y.Z` tags to this machine.
+
+> **Check existing recordings before enabling Feishu.** The bot also uploads previously completed clips and sends them to the paired reviewer. Group delivery and batch approval have separate switches.
+
+Append `--dry-run` to inspect the project, `status` to check the service and queue, or `review` to open the local viewer. See [service setup and recovery](docs/service.md) and [Feishu pairing](docs/feishu.md). The wizard and these two guides are in Chinese.
+
+## Review a batch in Feishu
+
+Use the commands below in your private chat with the bot. The Chinese examples are ready to paste.
+
+| Message | Result |
+| --- | --- |
+| `待审` | List drafts awaiting review. |
+| `把 1.0.0 的视频发给我审阅` | Resend the completed clips and notes for version 1.0.0 to your DM. |
+| Reply to the latest draft with `把第一句改短` | Shorten the first sentence. The bot keeps the original and sends you the revision. |
+| Reply to the latest draft with `approve` | Approve only that draft. |
+| `只发第 1、3 条` or `除了第 2 条其他都发` | With batch approval enabled, send items 1 and 3, or all except item 2, from the most recent batch for one version. |
+
+With group delivery and [batch approval](docs/feishu.md#批量审批) enabled, a plain `approve` works immediately after a single unambiguous draft. For multiple drafts, `approve all` applies to the current batch. If the scope is unclear, the bot lists candidates or asks for a version. An acknowledgement such as `收到` leaves the drafts pending.
+
+Send edits and approvals as text. Only the paired reviewer can authorize group delivery. **Model answers, group messages and outdated drafts cannot authorize a send.**
+
+## Inside a report
+
+Use `Debug` for a fix, `Update` for a feature change and `BigBang` for a new capability or major change to a workflow. Each archive includes two MP4 files (captioned and clean), editable SRT captions, plain-text notes, keyframes and a manifest with checksums.
+
+In the local viewer, expand **对比第 1 稿和当前稿** to play the two recordings side by side. Only the notes changed in this example. The revision specifies **two**.
+
+<p align="center">
+  <img src=".github/assets/comparison.png" width="949" alt="Two drafts show identical footage. The revised notes specify two pending drafts and two reviewed drafts.">
+</p>
+
+<details>
+<summary>Verify archives and delivery receipts</summary>
+
+From the source directory, substitute the version you want to check. The first command checks files, captions, keyframes, the manifest and the ZIP. The second checks review and group delivery records.
+
+```bash
+python3 reporter.py audit 1.0.0
+python3 ivan.py audit 1.0.0
+```
+
+Only the sample notes changed. Both videos and the captions kept their SHA-256 digests. The ZIP digest prefixes are `758d65ebdc2f9e75` and `096e4ed659f3f854`. Auditing relies on a trusted private queue. A receipt confirms that Feishu accepted the message. Verify deployment separately.
+
+</details>
+
+<details>
+<summary>Use the recording skill on its own or import a clip</summary>
+
+The [recording skill](skills/record-update/SKILL.md) works independently. The [example script](skills/record-update/examples/record.mjs) checks which two titles remain after the click.
 
 ```js
 cue('筛选稿件', '点「待审」，列表只保留还没审阅的两篇稿件。');
@@ -32,82 +133,27 @@ await click(page.getByRole('button', { name: '待审' }), 1000);
 assert.deepEqual(await page.locator('li:visible strong').allTextContents(), ['雨后潮间带', '海鸟迁徙图鉴']);
 ```
 
-The [recording skill](skills/record-update/SKILL.md) works on its own. Each run produces two MP4s, one with captions and one without, an editable SRT file, and release notes in plain text. Follow the [quickstart](docs/quickstart.en.md) to record, import, and audit offline after setup. No model or Feishu account is required.
-
-## Replay a step and compare drafts
-
-Click **00:03 查看全部** (Show all) to play from just before the second click. Select **隐藏字幕** (Hide captions) to see the clean video at the same position. Each thumbnail comes from about 70% of the way through its caption, so it usually shows the result.
-
-The first draft said the filter showed only pending drafts. The revision specifies **two**. Expand **对比第 1 稿和当前稿** (Compare draft 1 with the current draft) to play each video and read the notes side by side.
-
-<p align="center">
-  <img src=".github/assets/comparison.png" width="949" alt="The same recording in two drafts. The revised notes specify two pending drafts and two reviewed drafts.">
-</p>
-
-## Check the archives
-
-Only the notes changed. Both videos and the SRT file have identical SHA-256 digests across revisions. Here is the actual audit output for the demo repository. The last column shows the first 16 characters of each ZIP’s SHA-256 digest.
-
-```console
-$ python3 reporter.py audit 1.0.0
-v1.0.0 r0 OK 758d65ebdc2f9e75
-v1.0.0 r1 OK 096e4ed659f3f854
-```
-
-[Download the revised sample.zip](https://raw.githubusercontent.com/JJchess/report-bot/main/.github/assets/sample.zip) for the four files, two keyframes, and `manifest.json`. The private queue stays with the reviewer. The quickstart produces one draft, and a fresh recording will have its own digest.
-
-<details>
-<summary>What the audit checks</summary>
-
-Each revision has a separate directory. The manifest records SHA-256 digests for the four files, caption start and end times, and keyframe timestamps. Running `python3 reporter.py audit` checks every archived revision without changing it. It verifies the files, captions, keyframes, and ZIP contents against the archive digest in the private queue. A failed check returns a nonzero exit code.
-
-The audit relies on a trusted queue. Protect it separately from the review files. You still need to verify the source commit, the accuracy of the notes, and whether that version was deployed.
-
-</details>
-
-## Use your own project
-
-| Goal | Getting started |
-| --- | --- |
-| Record a walkthrough | [Adapt the recording script](docs/recording.md) with your demo page, captions, mouse actions, and assertions. |
-| Import an existing recording | Set `REPORT_REPO` and `REPORT_REF`, then run `python3 reporter.py scan`. Find the pending tagged commit with `python3 reporter.py status` and run `python3 reporter.py import SHA RECORDING_DIR`. |
-| Automate recordings | Sign in to Codex CLI and set `REPORT_PREVIEW_CMD`. Run `python3 reporter.py work` for one job or `python3 resident.py` for a persistent worker. A [systemd timer or Git hook](docs/service.md) can trigger scans. |
-
-### Optional Feishu review
-
-[Feishu integration](docs/feishu.md) is off by default. Check your local archives first. **Enabling it also uploads existing completed recordings and sends them to the designated reviewer by direct message.**
-
-1. Reply to a draft with feedback. The worker prepares a revision and keeps the earlier draft.
-2. Enable `allow_publish` and designate one internal group. In the bound private chat, reply directly to the latest draft with just `approve` to authorize that item alone.
-3. To enable [batch approval](docs/feishu.md#批量审批), also set `allow_batch` to `true` and restart the service. Only new commands count. Send `approve all` right after receiving a complete batch for one version. If the scope is unclear, the bot sends a private checklist or asks for the version. Reply directly to the latest checklist with `approve` to send only the listed drafts.
-4. Run `python3 ivan.py audit 1.0.0` locally to check the draft digest, approval status, and delivery receipt. A receipt confirms only that Feishu accepted the message.
-
-The bot checks its pinned Open ID before posting to the group. Changing its display name has no effect. Acknowledgments, replies from others, and model output cannot authorize delivery.
-
-<details>
-<summary>Git history and storage</summary>
-
-The first scan starts at the current commit by default. To include earlier releases, specify an exclusive baseline with `python3 reporter.py scan v1.2.0`. Subsequent scans follow the local branch’s first-parent history and group work by increasing `vX.Y.Z` or `X.Y.Z` tags. Untagged commits wait for a release. Use a full SHA-1 repository with a distinct commit for each release. Sync the branch and tags as part of your release process.
-
-`REPORT_REPO` defaults to the current directory and `REPORT_REF` to `HEAD`. Use a separate `REPORT_STATE` for each repository and branch pair. Its default is `~/.local/state/report-bot`. `REPORT_PUBLIC` defaults to `$REPORT_STATE/review` and must share a filesystem with its parent. Serve only the review directory on loopback. Keep private state, including change records and feedback, inaccessible to other users.
+To import a recording, set `REPORT_REPO` and `REPORT_REF`, then run `python3 reporter.py scan`. Find the pending tagged commit with `python3 reporter.py status` and run `python3 reporter.py import SHA RECORDING_DIR`. See the [complete walkthrough](docs/quickstart.en.md).
 
 </details>
 
 <details>
-<summary>Automation and data isolation</summary>
+<summary>Scan scope and data access</summary>
 
-The worker sends changes and related inputs to the configured model. It uses the current Codex model and `high` reasoning effort by default. Override these with `REPORT_MODEL` and `REPORT_EFFORT`. Each job uses a separate archive of the target commit. Feishu Q&A uses its own continuing conversation. Relevant recent direct messages and revision requests also go to the model.
+The wizard tracks one full SHA-1 repository and one local branch per system account. Scans follow first-parent history and group changes by increasing `vX.Y.Z` or `X.Y.Z` tags. Untagged changes wait for a release. To include earlier releases, use `python3 reporter.py scan v1.2.0` as the first scan to start **after** that tag.
 
-The preview command runs in the archive’s `src/` directory. Use the supplied `PORT` and serve the demo and its resources from the same origin on `127.0.0.1`, starting at `/demo` or a subpath. After fixing a missing demo prerequisite, requeue the job with `python3 reporter.py retry SHA`.
+Manual runs default to the current directory for `REPORT_REPO` and `HEAD` for `REPORT_REF`. Use a separate `REPORT_STATE` for each repository and branch. The default is `~/.local/state/report-bot`. Keep `REPORT_PUBLIC` (default `$REPORT_STATE/review`) on the same filesystem as its parent. Serve the review directory only on localhost and protect the private state containing diffs and messages.
 
-Run only trusted projects and scripts with isolated demo data. Browser origin restrictions do not cover server scripts. Limiting the model’s workspace writes may still allow reads elsewhere. Use a dedicated system account, isolate production credentials, Feishu secrets, and personal files from the worker, and review model tools and network access before enabling automation.
+Automated production and Q&A send relevant code changes, DMs and feedback to the configured model. The defaults are your current Codex model and `high` reasoning effort. Set `REPORT_MODEL` and `REPORT_EFFORT` to override them. Use a dedicated system account, trusted scripts and isolated data. Keep production credentials, Feishu secrets and personal files out of the worker's reach. Browser origin checks do not constrain server scripts.
+
+The preview command runs in the archive's `src/` directory. After restoring missing dependencies or demo data, requeue a job with `python3 reporter.py retry SHA`.
 
 </details>
 
 <details>
-<summary>Requirements and tests</summary>
+<summary>Development and tests</summary>
 
-Use Linux, Git, Python 3.12+, Node.js 20+, npm, FFmpeg with libx264 and drawtext support, ffprobe, fontconfig, and Noto Sans CJK SC. See the [quickstart](docs/quickstart.en.md) for setup. Run the following from the repository root. Tests use temporary repositories, mocked external services, and local media tools.
+Install dependencies using the [quickstart](docs/quickstart.en.md). Run these commands from the repository root. Tests use temporary repositories, mocked external services and local media tools.
 
 ```bash
 python3 -m unittest discover
@@ -116,4 +162,4 @@ python3 -m unittest discover
 
 </details>
 
-Report Bot and the standalone recording skill are available under the [Apache License 2.0](LICENSE).
+Report Bot and its standalone recording skill are available under the [Apache License 2.0](LICENSE).

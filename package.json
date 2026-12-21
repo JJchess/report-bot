@@ -1,0 +1,18 @@
+{
+  "name": "create-report-bot",
+  "version": "0.1.0",
+  "description": "Set up local release recordings and private Feishu reviews",
+  "license": "Apache-2.0",
+  "repository": "github:JJchess/report-bot",
+  "bin": { "create-report-bot": "setup_report.py" },
+  "engines": { "node": ">=20" },
+  "files": [
+    "setup_report.py", "setup_feishu.py", "reporter.py", "resident.py",
+    "review.py", "review.html", "worker.md", "inbox.py", "ivan.py",
+    "ivan_answers.py", "ivan_batch.py", "ivan_delivery.py", "ivan_selection.py",
+    "binding.example.json", "systemd/report-bot-*", ".github/assets/sample.zip",
+    "skills/record-update/LICENSE", "skills/record-update/SKILL.md",
+    "skills/record-update/record.mjs", "skills/record-update/package*.json",
+    "skills/record-update/examples/demo.html", "skills/record-update/examples/record.mjs"
+  ]
+}

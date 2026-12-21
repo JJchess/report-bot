@@ -47,6 +47,43 @@ class BatchReview(IvanCase):
     def statuses(self):
         return [dm.read(p)['status'] for p in self.paths]
 
+    def test_one_visible_review_does_not_require_a_quote(self):
+        self.job['clips'] = ['c']
+        dm.save(self.path / 'queue.json', {'jobs': [self.job]})
+        for path in self.paths[:2]:
+            dm.save(path, dict(dm.read(path), sha='c' * 40, version='1.2.2'))
+        self.recent.return_value = self.posts[:1]
+        for text in ('approve', '这条通过', '发吧', '可以发了', '就发这条吧'):
+            with self.subTest(text=text):
+                response = self.command(text, create_time_ms=self.now + 3600000)
+                self.assertEqual([r['clip'] for r in response['batch']['rows']], ['c'])
+        self.msg['text'] = 'approve'
+        self.requests.return_value = [self.msg, self.msg]
+        dm.process()
+        self.send.assert_not_called()
+        delivery.deliver_batch(self.queue)
+        delivery.deliver_batch(self.queue)
+        self.send.assert_called_once()
+        self.assertEqual(self.statuses(), ['pending', 'pending', 'sent'])
+
+    def test_standalone_approval_needs_one_clear_target_and_permission(self):
+        for text in ('approve', '发吧', '这条通过'):
+            self.assertEqual(len(self.command(text)['choices']['rows']), 3)
+        for config in (dict(allow_publish=False), dict(allow_batch=False), dict(single_since=self.now + 1)):
+            with patch.dict(dm.CFG, **config):
+                self.assertIn('未发群', self.command('approve'))
+        for text in ('可以', '已经发了', '发吧？', '先不要发', 'approve?', 'a p p r o v e'):
+            self.assertNotIn('batch', batch.plan(dict(self.msg, text=text)) or {})
+        self.recent.return_value = []
+        self.msg['text'] = '只发第 2 条'
+        self.requests.return_value = [self.msg]
+        dm.process()
+        self.assertFalse(self.queue.exists())
+        self.recent.return_value = [('om_choices', self.now + 10)]
+        result = self.command('发吧', create_time_ms=self.now + 50, message_id='om_confirm')
+        self.assertEqual([r['clip'] for r in result['batch']['rows']], ['b'])
+        self.send.assert_not_called()
+
     def test_scope_and_replay(self):
         self.msg['text'] = 'v1.2.3 只发第 1、3 条'
         self.requests.return_value = [self.msg, self.msg]
